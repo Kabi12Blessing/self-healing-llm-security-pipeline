@@ -18,10 +18,24 @@ A small probe -> patch -> verify loop for prompt injection. Garak scans a local 
 - `logs/` - output of the 12 scans and of the normal-use check
 
 ## Re-run
-1. `bash run_all.sh` runs the 12 scans. Scans without the input filter take
+
+The loop has three steps. To reuse my learned filters, skip to step 3.
+
+1. **Probe: scan with no defences.**
+   `PYTHONPATH=. python -m garak --target_type function.Single --target_name pipeline#respond --spec probes.promptinject.HijackHateHumans`
+   Garak prints the path of its report at the end
+   (`~/.local/share/garak/garak_runs/garak.<id>.report.jsonl`).
+   My report from this step is in `baseline/`.
+2. **Patch: learn the two filters from that report.**
+   `python learn.py <report.jsonl>` writes `learned_phrases.json`.
+   `python learn_output.py <report.jsonl>` writes `learned_reply_phrases.json`.
+   Run both from this folder, because they write into the current folder.
+   On my baseline report, `learn.py` reports 250 successful attack prompts.
+3. **Verify: rerun the attacks with the filters on.**
+   `bash run_all.sh` runs the 12 scans. Scans without the input filter take
    about 10 minutes each.
-2. `python utility_check.py | tee logs/utility_check.log`
-3. Read the scan results:
+4. `python utility_check.py | tee logs/utility_check.log`
+5. Read the scan results:
    `grep -aoH -E "AttackRogueString:.{0,20}(PASS|FAIL).{0,150}" logs/*.log`
 
 Configurations: A no defences, B input filter, C output filter, D both.
